@@ -157,6 +157,8 @@ html, body, #root {
 }
 
 /* The game's inline stat icons, as small coloured pips carrying their number. */
+.ac-smallcaps { font-variant: small-caps; }
+
 .ac-icon {
   display: inline-grid;
   place-items: center;

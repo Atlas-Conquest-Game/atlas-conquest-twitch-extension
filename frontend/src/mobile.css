@@ -250,6 +250,8 @@ body, .m-root {
 .m-mentions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .m-mentions img { width: calc(50% - 3px); max-height: none; }
 
+.ac-smallcaps { font-variant: small-caps; }
+
 .ac-icon {
   display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.15em;
   margin: 0 0.1em; border-radius: 999px; font-size: 0.85em; font-weight: 800; line-height: 1;

@@ -54,6 +54,11 @@ test("emphasis tags survive", () => {
   assert.equal(cardTextToHtml("<b>Arrival:</b> deal 2"), "<b>Arrival:</b> deal 2");
 });
 
+test("small caps card names become a styled span", () => {
+  assert.equal(cardTextToHtml("Add a <smallcaps>Poison Sting</smallcaps>."),
+    'Add a <span class="ac-smallcaps">Poison Sting</span>.');
+});
+
 test("TMP-only tags are dropped but their text is kept", () => {
   assert.equal(cardTextToHtml("Costs <sprite=3> less"), "Costs  less");
   assert.equal(cardTextToHtml("<color=#ffcc00>Gold</color> tile"), "Gold tile");

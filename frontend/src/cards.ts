@@ -335,6 +335,9 @@ export function cardTextToHtml(text: string): string {
 
     if (ALLOWED_TAGS.has(name)) {
       out += isClosing ? `</${name}>` : `<${name}>`;
+    } else if (name === "smallcaps") {
+      // Card names in card text (Util.SmallCaps in the game).
+      out += isClosing ? "</span>" : '<span class="ac-smallcaps">';
     } else if (name === "sprite" && !isClosing) {
       out += iconHtml(inner);
     }
