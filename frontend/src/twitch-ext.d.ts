@@ -17,7 +17,7 @@ declare global {
         onAuthorized(cb: (auth: { channelId: string }) => void): void;
 
         /** Fires with the player's context, and again when parts of it change. */
-        onContext?(cb: (context: { theme?: "light" | "dark" }, changed: string[]) => void): void;
+        onContext?(cb: (context: { theme?: "light" | "dark"; hlsLatencyBroadcaster?: number }, changed: string[]) => void): void;
 
         /** Subscribe to a PubSub topic. The overlay listens on "broadcast". */
         listen(

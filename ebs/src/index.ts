@@ -64,7 +64,9 @@ const PUBLISH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 90;
  * is surfaced to the caller below.
  */
 const lastSendByChannel = new Map<string, number>();
-const MIN_SEND_INTERVAL_MS = 900;
+// Well under the client's one-second pace: at 900 a message that travelled 100ms
+// faster than the one before it was dropped. Twitch allows 100 a minute.
+const MIN_SEND_INTERVAL_MS = 400;
 
 /**
  * Whether each channel is currently streaming, cached per isolate.

@@ -164,3 +164,37 @@ test("the stream's language is the newest keyframe's, whatever order they arrive
   b.ingest({ ...keyframe(3000, 3), lg: "fr" }, 3000);
   assert.equal(b.streamLocale, "fr", "the streamer switching language mid-stream is followed");
 });
+
+for (const [name, region] of [["board", 0], ["hand", 1]] as const) {
+  const moving = (b: SnapshotBuffer, t: number) => region ? b.handMoving(t) : b.cameraMoving(t);
+
+  test(`losing the message that ends a ${name} move does not disable hovering for good`, () => {
+    const buf = new SnapshotBuffer(0);
+    buf.ingest(keyframe(10_000, 0), 10_000);
+    buf.ingest(delta(11_000, 1, { m: [[10_800, null, region]] }), 11_000);
+    buf.ingest(delta(12_000, 2, { m: [[10_800, null, region]] }), 12_000);
+    assert.equal(moving(buf, 12_500), true, "still moving while the game keeps saying so");
+    // Sequence 3, which carried [10_800, 12_300], never arrives.
+    buf.ingest(keyframe(15_000, 4), 15_000);
+    assert.equal(moving(buf, 15_500), false);
+  });
+
+  test(`a late "still moving" does not reopen a finished ${name} move`, () => {
+    const buf = new SnapshotBuffer(0);
+    buf.ingest(keyframe(10_000, 0), 10_000);
+    buf.ingest(delta(12_000, 2, { m: [[10_800, 11_400, region]] }), 12_000);
+    buf.ingest(delta(11_000, 1, { m: [[10_800, null, region]] }), 12_050);
+    assert.equal(moving(buf, 12_500), false);
+    assert.equal(moving(buf, 11_200), true);
+  });
+}
+
+test("the viewer's measured delay replaces the configured one", () => {
+  const buf = new SnapshotBuffer(4000);
+  buf.ingest(keyframe(10_000, 0), 10_000);
+  for (const unusable of [0, -1, NaN, undefined, "2"]) buf.setMeasuredLatency(unusable);
+  assert.equal(buf.renderTime(20_000), 16_000, "falls back to the setting until there is a reading");
+  buf.setMeasuredLatency(2.3);
+  buf.setDelay(4000);
+  assert.equal(buf.renderTime(20_000), 17_700);
+});

@@ -21,6 +21,10 @@ function App() {
   useEffect(() => { buffer.setDelay(config.delayMs); }, [config.delayMs]);
 
   useEffect(() => {
+    window.Twitch?.ext.onContext?.((ctx) => buffer.setMeasuredLatency(ctx.hlsLatencyBroadcaster));
+  }, []);
+
+  useEffect(() => {
     window.Twitch?.ext.listen("broadcast", (_target, _type, message) => {
       try {
         buffer.ingest(JSON.parse(message) as Snapshot);

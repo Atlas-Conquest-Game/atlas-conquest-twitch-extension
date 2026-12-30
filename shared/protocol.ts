@@ -327,11 +327,35 @@ export function mergeIntervals(
   const byKey = new Map<string, MotionInterval>();
   const key = (i: MotionInterval) => `${i[2] ?? REGION.Board}:${i[0]}`;
   for (const interval of existing) byKey.set(key(interval), interval);
-  for (const interval of incoming) byKey.set(key(interval), interval);
+  for (const interval of incoming) {
+    // A late "still moving" must not reopen a span already known to have ended.
+    if (interval[1] === null && (byKey.get(key(interval))?.[1] ?? null) !== null) continue;
+    byKey.set(key(interval), interval);
+  }
 
   return [...byKey.values()]
     .filter(([, end]) => end === null || end >= now - keepMs)
     .sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * Ends every open span that a newer snapshot no longer reports.
+ *
+ * The publisher repeats an open span in every message while the motion lasts, so
+ * its absence means the motion is over and the message that said so was lost.
+ * Without this, one lost message leaves the hand or the board unhoverable until
+ * the viewer reloads the page.
+ */
+export function closeEndedIntervals(
+  intervals: MotionInterval[],
+  snap: Pick<Snapshot, "t" | "m">,
+): MotionInterval[] {
+  const stillOpen = (i: MotionInterval) => (snap.m ?? []).some((m) =>
+    m[1] === null && m[0] === i[0] && (m[2] ?? REGION.Board) === (i[2] ?? REGION.Board));
+  return intervals.map((i) =>
+    i[1] === null && i[0] < snap.t && !stillOpen(i)
+      ? [i[0], snap.t, i[2] ?? REGION.Board] as MotionInterval
+      : i);
 }
 
 /**

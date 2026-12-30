@@ -1,5 +1,5 @@
 import {
-  applySnapshot, emptyBoard, estimateClockSkew, isMoving, mergeIntervals, REGION,
+  applySnapshot, closeEndedIntervals, emptyBoard, estimateClockSkew, isMoving, mergeIntervals, REGION,
   type Affine, type BoardState, type MotionInterval, type Snapshot,
 } from "../../shared/protocol.ts";
 
@@ -30,12 +30,25 @@ export class SnapshotBuffer {
   /** How far behind live to render, in ms. Broadcaster-configured. */
   private delayMs: number;
 
+  /** This viewer's own delay as Twitch's player measures it; null until it reports one. */
+  private measuredDelayMs: number | null = null;
+
   constructor(delayMs = 4000) {
     this.delayMs = delayMs;
   }
 
   setDelay(ms: number) {
     this.delayMs = Math.max(0, ms);
+  }
+
+  /**
+   * Delay reported by the viewer's player, in seconds. Preferred over the
+   * broadcaster's setting because it differs per viewer and drifts. The player
+   * reports 0 before it has measured anything, so that is not a real value.
+   */
+  setMeasuredLatency(seconds: unknown) {
+    if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return;
+    this.measuredDelayMs = Math.min(seconds * 1000, SnapshotBuffer.RETAIN_MS / 2);
   }
 
   /** Silence after which the match is over for the viewer (keyframes come every 5s). */
@@ -67,9 +80,8 @@ export class SnapshotBuffer {
       this.localeAt = snap.t;
     }
 
-    if (snap.m?.length) {
-      this.intervals = mergeIntervals(this.intervals, snap.m, snap.t);
-    }
+    this.intervals = closeEndedIntervals(
+      mergeIntervals(this.intervals, snap.m ?? [], snap.t), snap);
 
     const at = this.snapshots.findIndex((s) => s.t > snap.t);
     if (at === -1) this.snapshots.push(snap);
@@ -106,7 +118,7 @@ export class SnapshotBuffer {
 
   /** The publisher's clock time corresponding to the frame now on screen. */
   renderTime(now = Date.now()): number {
-    return now - this.skew - this.delayMs;
+    return now - this.skew - (this.measuredDelayMs ?? this.delayMs);
   }
 
   /**
